@@ -138,6 +138,7 @@
   const GRID = 8;           // 8x8 マス
   const CELL = 1;           // 1マス = 1m
   const HALF = GRID*CELL/2; // 4
+  const STEP = .25;         // 家具を置ける細かさ(マス)
   const WALL_H = 3;
 
   const stage = document.getElementById("stage");
@@ -842,7 +843,6 @@
     wall:0, floor:0,
     placed:[],
     wallPlaced:[],
-    occupied:new Set(),
     wallOcc:new Set(),
     selCatalog:null, selWallDeco:null,
     picked:null,
@@ -854,16 +854,23 @@
     hint.innerHTML = m || "カタログから家具をえらんで、床をタップして置いてね!<br>なにもない所をドラッグで視点回転・ピンチでズーム"; }
 
   /* ════════ 配置ロジック ════════ */
-  function cellsFor(cx,cz,w,d,rot){
-    const rw=rot%2?d:w, rd=rot%2?w:d, keys=[];
-    for(let x=0;x<rw;x++)for(let z=0;z<rd;z++)keys.push(`${cx+x},${cz+z}`);
-    return {keys, rw, rd};
+  const sizeOf=(it,rot)=>rot%2?[it.d,it.w]:[it.w,it.d];
+  // 部屋からはみ出さず、ほかの家具と重ならないか(ラグは重ねてよい)。self は移動中の自分
+  function fits(it,cx,cz,rot,self){
+    const [w,d]=sizeOf(it,rot);
+    return cx>=0&&cz>=0&&cx+w<=GRID&&cz+d<=GRID&&(it.rug||!state.placed.some(r=>{
+      const [rw,rd]=sizeOf(r.item,r.rot);
+      return r!==self&&!r.item.rug&&cx<r.cx+rw&&r.cx<cx+w&&cz<r.cz+rd&&r.cz<cz+d; }));
   }
-  function fits(cx,cz,w,d,rot,ignore){
-    const {keys,rw,rd}=cellsFor(cx,cz,w,d,rot);
-    if(cx<0||cz<0||cx+rw>GRID||cz+rd>GRID) return null;
-    for(const k of keys) if(state.occupied.has(k)&&!(ignore&&ignore.has(k))) return null;
-    return {keys,rw,rd};
+  // 中心を (x,z) に近づけたときの置き場所(STEP きざみ)
+  const snap=(it,rot,x,z)=>[x,z].map((v,i)=>{ const n=sizeOf(it,rot)[i];
+    return Math.max(0,Math.min(GRID-n,Math.round(((v+HALF)/CELL-n/2)/STEP)*STEP)); });
+  function moveTo(p,cx,cz,rot=p.rot){
+    if(!fits(p.item,cx,cz,rot,p)) return false;
+    const turn=(rot-p.rot+4)%4*Math.PI/2; // くるっと回る
+    p.cx=cx; p.cz=cz; p.rot=rot;
+    goTo(p.group,...centerPos(cx,cz,...sizeOf(p.item,rot)),p.group.userData.to[2]+turn);
+    updateRing(); return true;
   }
   function centerPos(cx,cz,rw,rd){
     return [ -HALF + (cx+rw/2)*CELL, -HALF + (cz+rd/2)*CELL ];
@@ -877,33 +884,24 @@
     g.fillStyle=r; g.fillRect(0,0,128,128); })});
   { const m=new THREE.Mesh(new THREE.PlaneGeometry(15,15),blobMat.clone()); m.material.opacity=.5; m.rotation.x=-Math.PI/2; m.raycast=()=>{}; scene.add(at(m,0,-.8,0)); } // 部屋の下の影
   function placeFurniture(item,cx,cz,rot=0){
-    const noBlock = item.rug;
-    const f = noBlock
-      ? (cx<0||cz<0||cx+(rot%2?item.d:item.w)>GRID||cz+(rot%2?item.w:item.d)>GRID ? null : cellsFor(cx,cz,item.w,item.d,rot))
-      : fits(cx,cz,item.w,item.d,rot);
-    if(!f) return false;
+    if(!fits(item,cx,cz,rot)) return false;
     const g=shadowify(BUILD[item.id]());
-    if(!noBlock){ // 足もとの接地影。大きさはモデルに合わせる
+    if(!item.rug){ // 足もとの接地影。大きさはモデルに合わせる
       const b=new THREE.Box3().setFromObject(g), m=new THREE.Mesh(once("blob",()=>new THREE.PlaneGeometry(1,1)),blobMat);
       m.rotation.x=-Math.PI/2; m.scale.set((b.max.x-b.min.x)*1.25,(b.max.z-b.min.z)*1.3,1); m.raycast=()=>{};
       g.add(at(m,(b.max.x+b.min.x)/2,.02,(b.max.z+b.min.z)/2)); }
     g.rotation.y=rot*Math.PI/2;
-    const [px,pz]=centerPos(cx,cz,f.rw,f.rd);
+    const [px,pz]=centerPos(cx,cz,...sizeOf(item,rot));
     g.position.set(px,0,pz); goTo(g,px,pz,g.rotation.y); g.userData.pop=0;
-    g.userData.placed=true; g.userData.item=item; g.userData.cx=cx; g.userData.cz=cz; g.userData.rot=rot;
+    g.userData.placed=true;
     scene.add(g);
     const rec={group:g,item,cx,cz,rot,phase:Math.random()*6.28};
     state.placed.push(rec);
-    if(!noBlock) f.keys.forEach(k=>state.occupied.add(k));
     return true;
   }
   function removeRecord(rec){
     scene.remove(rec.group);
     state.placed=state.placed.filter(r=>r!==rec);
-    if(!rec.item.rug){
-      const {keys}=cellsFor(rec.cx,rec.cz,rec.item.w,rec.item.d,rec.rot);
-      keys.forEach(k=>state.occupied.delete(k));
-    }
   }
   function placeWallDeco(item,side,slot){
     const key=side+":"+slot;
@@ -934,7 +932,7 @@
     const p=state.picked;
     if(p.side){ ring.visible=false; return; }
     ring.visible=true;
-    const {rw,rd}=cellsFor(p.cx,p.cz,p.item.w,p.item.d,p.rot);
+    const [rw,rd]=sizeOf(p.item,p.rot);
     ring.position.y=.03;
     ring.scale.set(rw*.8,rd*.8,1); // 横長の家具には楕円リング(位置はループで家具に追従)
   }
@@ -944,23 +942,30 @@
     state.picked=rec;
     objTools.classList.add("show");
     document.getElementById("rotBtn").style.display=rec.side?"none":""; // 壁かざりは回転なし
-    setHint(rec.side ? "べつの壁の場所をタップすると移動するよ。" : "べつの床をタップすると移動するよ。");
+    setHint(rec.side ? "べつの壁の場所をタップすると移動するよ。" : "つまんで動かすか、べつの床をタップすると移動するよ。");
     updateRing();
   }
 
   /* ════════ 入力(タップ / オービット)════════ */
   const ray=new THREE.Raycaster(), ptr=new THREE.Vector2();
-  let pd=null, moved=false, pinch0=0, mid;
+  let pd=null, moved=false, pinch0=0, mid, grab=null;
+  const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 
   const el=renderer.domElement;
   el.addEventListener("pointerdown",e=>{
-    if(e.isPrimary){ pd={x:e.clientX,y:e.clientY,t:cam.theta,p:cam.phi}; moved=false; }
+    if(e.isPrimary){ pd={x:e.clientX,y:e.clientY,t:cam.theta,p:cam.phi}; moved=false; grab=null;
+      const p=state.picked; aim(e.clientX,e.clientY); // 選択中の家具の上から始めたら、視点ではなく家具を動かす
+      if(p&&!p.side&&ray.intersectObject(p.group,true).length){ const [x,z]=p.group.userData.to, h=floorAt(); if(h) grab=[x-h.x,z-h.z]; } }
   });
   el.addEventListener("pointermove",e=>{
     if(!pd||!e.isPrimary) return;
     const dx=e.clientX-pd.x, dy=e.clientY-pd.y;
     if(Math.abs(dx)+Math.abs(dy)>6) moved=true;
-    if(moved){ cam.theta=pd.t - dx*0.008; cam.phi=pd.p - dy*0.006; updateCamera(); }
+    if(moved&&grab&&state.picked){
+      aim(e.clientX,e.clientY); const h=floorAt(), p=state.picked; if(!h) return;
+      const [cx,cz]=snap(p.item,p.rot,h.x+grab[0],h.z+grab[1]);
+      moveTo(p,cx,cz)||moveTo(p,cx,p.cz)||moveTo(p,p.cx,cz); // ぶつかったら、ふちに沿ってすべる
+    } else if(moved){ cam.theta=pd.t - dx*0.008; cam.phi=pd.p - dy*0.006; updateCamera(); }
   });
   el.addEventListener("pointerup",e=>{
     if(e.isPrimary && pd && !moved) tap(e.clientX,e.clientY);
@@ -980,17 +985,21 @@
   el.addEventListener("touchend",()=>{ pinch0=0; });
   el.addEventListener("pointercancel",()=>{ pd=null; });
 
-  function tap(x,y){
+  function aim(x,y){
     const r=el.getBoundingClientRect();
     ptr.x=((x-r.left)/r.width)*2-1; ptr.y=-((y-r.top)/r.height)*2+1;
     ray.setFromCamera(ptr,camera);
+  }
+  const floorAt=()=>ray.ray.intersectPlane(floorPlane,new THREE.Vector3());
+  function tap(x,y){
+    aim(x,y);
     const hits=ray.intersectObjects(scene.children,true);
     for(const h of hits){
       let o=h.object;
       while(o && !o.userData.placed && !o.userData.wallDeco) o=o.parent;
       if(o && o.userData.placed){
         const rec=state.placed.find(r=>r.group===o);
-        if(state.picked && state.picked!==rec && rec.item.rug) continue; // ラグの上へは移動できる
+        if(rec.item.rug && (state.picked ? state.picked!==rec : state.selCatalog)) continue; // ラグの上にも置ける
         if(rec){ pickRecord(rec); return; } // ほかの家具をタップしたら選択を切りかえ
       }
       if(o && o.userData.wallDeco){
@@ -1004,32 +1013,15 @@
   }
 
   function tapFloor(pt){
-    const cxF=(pt.x+HALF)/CELL, czF=(pt.z+HALF)/CELL;
     if(state.picked && !state.picked.side){
-      const p=state.picked, it=p.item;
-      const {rw,rd}=cellsFor(0,0,it.w,it.d,p.rot);
-      let cx=Math.round(cxF-rw/2), cz=Math.round(czF-rd/2);
-      cx=Math.max(0,Math.min(GRID-rw,cx)); cz=Math.max(0,Math.min(GRID-rd,cz));
-      const ignore=new Set(it.rug?[]:cellsFor(p.cx,p.cz,it.w,it.d,p.rot).keys);
-      if(it.rug || fits(cx,cz,it.w,it.d,p.rot,ignore)){
-        if(!it.rug){
-          cellsFor(p.cx,p.cz,it.w,it.d,p.rot).keys.forEach(k=>state.occupied.delete(k));
-          cellsFor(cx,cz,it.w,it.d,p.rot).keys.forEach(k=>state.occupied.add(k));
-        }
-        p.cx=cx; p.cz=cz;
-        const [px,pz]=centerPos(cx,cz,rw,rd);
-        goTo(p.group,px,pz,p.group.userData.to[2]);
-        updateRing();
-      } else setHint("そこはふさがってるよ〜。空いてる場所をタップしてね。");
+      const p=state.picked;
+      if(!moveTo(p,...snap(p.item,p.rot,pt.x,pt.z))) setHint("そこはふさがってるよ〜。空いてる場所をタップしてね。");
       return;
     }
     if(state.picked && state.picked.side) return;
     const it=state.selCatalog;
     if(!it){ setHint("まずカタログから置きたいものをえらんでね!"); return; }
-    const {rw,rd}=cellsFor(0,0,it.w,it.d,0);
-    let cx=Math.round(cxF-rw/2), cz=Math.round(czF-rd/2);
-    cx=Math.max(0,Math.min(GRID-rw,cx)); cz=Math.max(0,Math.min(GRID-rd,cz));
-    if(!placeFurniture(it,cx,cz,0)) setHint("そこには置けないよ〜。空いてる場所をタップしてね。");
+    if(!placeFurniture(it,...snap(it,0,pt.x,pt.z))) setHint("そこには置けないよ〜。空いてる場所をタップしてね。");
   }
 
   function tapWall(side,pt){
@@ -1055,20 +1047,10 @@
   document.getElementById("rotBtn").onclick=()=>{
     const p=state.picked; if(!p) return;
     if(p.side){ return; }
-    const it=p.item, newRot=(p.rot+1)%4;
-    const ignore=new Set(it.rug?[]:cellsFor(p.cx,p.cz,it.w,it.d,p.rot).keys);
-    const {rw,rd}=cellsFor(0,0,it.w,it.d,newRot);
-    let cx=Math.min(p.cx,GRID-rw), cz=Math.min(p.cz,GRID-rd);
-    if(it.rug || fits(cx,cz,it.w,it.d,newRot,ignore)){
-      if(!it.rug){
-        cellsFor(p.cx,p.cz,it.w,it.d,p.rot).keys.forEach(k=>state.occupied.delete(k));
-        cellsFor(cx,cz,it.w,it.d,newRot).keys.forEach(k=>state.occupied.add(k));
-      }
-      p.rot=newRot; p.cx=cx; p.cz=cz;
-      const [px,pz]=centerPos(cx,cz,rw,rd);
-      goTo(p.group,px,pz,p.group.userData.to[2]+Math.PI/2); // くるっと回る
-      updateRing();
-    } else setHint("そっちの向きにはスペースがないみたい…!");
+    // 中心を保って回す。だめなら左奥のかどを保って回す
+    const rot=(p.rot+1)%4, [w,d]=sizeOf(p.item,rot), [x,z]=p.group.userData.to;
+    moveTo(p,...snap(p.item,rot,x,z),rot) || moveTo(p,Math.min(p.cx,GRID-w),Math.min(p.cz,GRID-d),rot)
+      || setHint("そっちの向きにはスペースがないみたい…!");
   };
   document.getElementById("removeBtn").onclick=()=>{
     const p=state.picked; if(!p) return;

@@ -1,9 +1,9 @@
 import Foundation
 
-/// 置き場所。床は左奥のマス番号と90度単位の向き、壁は左右どちらの面の何番目か
+/// 置き場所。床は左奥のかどの位置(マス)と90度単位の向き、壁は左右どちらの面の何番目か
 enum Spot: Codable, Equatable {
     enum Side: String, Codable { case back, left }
-    case floor(x: Int, z: Int, turns: Int)
+    case floor(x: Float, z: Float, turns: Int)
     case wall(Side, slot: Int)
 }
 
@@ -18,6 +18,7 @@ struct Piece: Codable, Identifiable, Equatable {
 struct Room: Codable, Equatable {
     static let size = 8
     static let half = Float(size) / 2
+    static let step: Float = 0.25   // 家具を置ける細かさ(マス)
 
     var pieces: [Piece] = []
     var wallpaper = 0
@@ -32,13 +33,9 @@ struct Room: Codable, Equatable {
     ])
 
     /// 向きを考えた、床で占めるマス数
-    static func footprint(_ item: Item, turns: Int) -> (w: Int, d: Int) {
-        turns % 2 == 0 ? (item.width, item.depth) : (item.depth, item.width)
-    }
-
-    private static func cells(_ item: Item, _ x: Int, _ z: Int, _ turns: Int) -> Set<Int> {
-        let f = footprint(item, turns: turns)
-        return Set((x..<x + f.w).flatMap { cx in (z..<z + f.d).map { cx * size + $0 } })
+    static func footprint(_ item: Item, turns: Int) -> (w: Float, d: Float) {
+        let w = Float(item.width), d = Float(item.depth)
+        return turns % 2 == 0 ? (w, d) : (d, w)
     }
 
     /// `ignoring` は移動中の自分自身
@@ -49,12 +46,12 @@ struct Room: Codable, Equatable {
             return item.kind == .wall && (0..<Self.size).contains(slot) && !others.contains { $0.spot == spot }
         case let .floor(x, z, turns):
             let f = Self.footprint(item, turns: turns)
-            guard item.kind != .wall, x >= 0, z >= 0, x + f.w <= Self.size, z + f.d <= Self.size else { return false }
+            guard item.kind != .wall, x >= 0, z >= 0, x + f.w <= Float(Self.size), z + f.d <= Float(Self.size) else { return false }
             if item.isRug { return true }
-            let mine = Self.cells(item, x, z, turns)
             return !others.contains {
                 guard case let .floor(ox, oz, ot) = $0.spot, let o = Catalog.shared.item($0.itemID), !o.isRug else { return false }
-                return !mine.isDisjoint(with: Self.cells(o, ox, oz, ot))
+                let g = Self.footprint(o, turns: ot)
+                return x < ox + g.w && ox < x + f.w && z < oz + g.d && oz < z + f.d
             }
         }
     }
@@ -65,7 +62,7 @@ struct Room: Codable, Equatable {
         if item.kind == .wall {
             all = [Spot.Side.back, .left].flatMap { side in (0..<Self.size).map { .wall(side, slot: $0) } }
         } else {
-            all = (0..<Self.size).flatMap { x in (0..<Self.size).map { .floor(x: x, z: $0, turns: 0) } }
+            all = (0..<Self.size).flatMap { x in (0..<Self.size).map { .floor(x: Float(x), z: Float($0), turns: 0) } }
         }
         func distance(_ s: Spot) -> Float {
             let p = Self.position(of: item, at: s)
@@ -78,7 +75,7 @@ struct Room: Codable, Equatable {
         switch spot {
         case let .floor(x, z, turns):
             let f = footprint(item, turns: turns)
-            return [Float(x) + Float(f.w) / 2 - half, 0, Float(z) + Float(f.d) / 2 - half]
+            return [x + f.w / 2 - half, 0, z + f.d / 2 - half]
         case let .wall(side, slot):
             let along = Float(slot) + 0.5 - half, face = 0.09 - half
             return side == .back ? [along, item.wallHeight, face] : [face, item.wallHeight, along]
@@ -95,13 +92,15 @@ struct Room: Codable, Equatable {
 
     /// ドラッグ中の位置から、いちばん近い置き場所を求める(ふさがっているかは見ない)
     static func nearestSpot(for item: Item, to p: SIMD3<Float>, turns: Int) -> Spot {
-        func clamp(_ v: Float, _ upper: Int) -> Int { max(0, min(upper, Int(v.rounded()))) }
         if item.kind == .wall {
-            return p.z <= p.x ? .wall(.back, slot: clamp(p.x + half - 0.5, size - 1))
-                              : .wall(.left, slot: clamp(p.z + half - 0.5, size - 1))
+            func slot(_ v: Float) -> Int { max(0, min(size - 1, Int((v + half - 0.5).rounded()))) }
+            return p.z <= p.x ? .wall(.back, slot: slot(p.x))
+                              : .wall(.left, slot: slot(p.z))
         }
         let f = footprint(item, turns: turns)
-        return .floor(x: clamp(p.x + half - Float(f.w) / 2, size - f.w),
-                      z: clamp(p.z + half - Float(f.d) / 2, size - f.d), turns: turns)
+        func snap(_ v: Float, _ length: Float) -> Float {
+            max(0, min(Float(size) - length, ((v + half - length / 2) / step).rounded() * step))
+        }
+        return .floor(x: snap(p.x, f.w), z: snap(p.z, f.d), turns: turns)
     }
 }

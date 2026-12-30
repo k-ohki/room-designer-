@@ -181,7 +181,7 @@ final class RoomScene {
         var m = UnlitMaterial(color: ok ? .systemGreen : .systemRed)
         m.blending = .transparent(opacity: 0.45)
         marker.model?.materials = [m]
-        marker.scale = [Float(f.w), 1, Float(f.d)]
+        marker.scale = [f.w, 1, f.d]
         marker.position = Room.position(of: item, at: spot) + [0, 0.03, 0]
         marker.isEnabled = true
     }

@@ -31,13 +31,24 @@ struct RoomTests {
     @Test func 位置と置き場所を行き来できる() {
         for i in catalog.items {
             let spots: [Spot] = i.kind == .wall ? [.wall(.back, slot: 0), .wall(.back, slot: 7), .wall(.left, slot: 1), .wall(.left, slot: 7)]
-                                                : [.floor(x: 0, z: 0, turns: 0), .floor(x: 5, z: 6, turns: 1)]
+                                                : [.floor(x: 0, z: 0, turns: 0), .floor(x: 5.25, z: 5.5, turns: 1)]
             for s in spots {
                 var turns = 0
                 if case let .floor(_, _, t) = s { turns = t }
                 #expect(Room.nearestSpot(for: i, to: Room.position(of: i, at: s), turns: turns) == s, "\(i.id) \(s)")
             }
         }
+    }
+
+    @Test func ラグの中央にテーブルを置ける() {
+        let table = item("table"), rug = item("rug"), center = Room.position(of: rug, at: .floor(x: 3, z: 3, turns: 0))
+        let spot = Room.nearestSpot(for: table, to: center, turns: 0)
+        #expect(spot == .floor(x: 3.5, z: 3.5, turns: 0))
+        #expect(Room.position(of: table, at: spot) == center)
+        var room = Room()
+        room.pieces = [Piece(itemID: "rug", spot: .floor(x: 3, z: 3, turns: 0)), Piece(itemID: "table", spot: spot)]
+        #expect(!room.canPlace(item("chair"), at: .floor(x: 4.25, z: 3.5, turns: 0)))
+        #expect(room.canPlace(item("chair"), at: .floor(x: 4.5, z: 3.5, turns: 0)))
     }
 
     @Test func 満室になるまで置ける() {

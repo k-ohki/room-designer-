@@ -32,6 +32,7 @@ python3 tools/export_assets.py
 - `RoomScene.swift` 状態を RealityKit のエンティティに反映し、ドラッグを処理する
 - `RoomView.swift` / `CatalogPanel.swift` ボリュームとカタログの UI
 - 座標は Web 版と同じ（部屋の中心が原点、1マス = 1m、x- が左の壁、z- が奥の壁）。縮小は `RoomScene.root` の scale だけで行う
+- 床の家具は 0.25 マスきざみ（Web 版の `STEP`、visionOS 版の `Room.step`）。配置ルールを変えるときは両方を直す
 - フォルダは Xcode の同期グループなので、ファイルを追加しても `project.pbxproj` の編集は不要
 
 ## 確認

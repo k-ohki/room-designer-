@@ -52,8 +52,12 @@ final class RoomStore {
     func turn(_ id: UUID) {
         guard let p = piece(id), let item = Catalog.shared.item(p.itemID),
               case let .floor(x, z, turns) = p.spot else { return }
-        let next = (turns + 1) % 4, f = Room.footprint(item, turns: next)
-        move(id, to: .floor(x: min(x, Room.size - f.w), z: min(z, Room.size - f.d), turns: next))
+        // 中心を保って回す。だめなら左奥のかどを保って回す
+        let next = (turns + 1) % 4, f = Room.footprint(item, turns: next), size = Float(Room.size)
+        let centered = Room.nearestSpot(for: item, to: Room.position(of: item, at: p.spot), turns: next)
+        if !move(id, to: centered) {
+            move(id, to: .floor(x: min(x, size - f.w), z: min(z, size - f.d), turns: next))
+        }
     }
 
     func remove(_ id: UUID) {
