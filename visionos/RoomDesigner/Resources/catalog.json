@@ -244,13 +244,22 @@
    "wallHeight": 0
   },
   {
+   "id": "door",
+   "name": "ドア",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
    "id": "window",
    "name": "まど",
    "kind": "wall",
    "width": 1,
    "depth": 1,
    "isRug": false,
-   "wallHeight": 1.7
+   "wallHeight": 1.5
   },
   {
    "id": "art",
@@ -259,7 +268,7 @@
    "width": 1,
    "depth": 1,
    "isRug": false,
-   "wallHeight": 1.8
+   "wallHeight": 1.5
   },
   {
    "id": "clock",
@@ -268,7 +277,7 @@
    "width": 1,
    "depth": 1,
    "isRug": false,
-   "wallHeight": 2.1
+   "wallHeight": 1.95
   },
   {
    "id": "shelfw",
@@ -277,7 +286,7 @@
    "width": 1,
    "depth": 1,
    "isRug": false,
-   "wallHeight": 1.9
+   "wallHeight": 1.55
   },
   {
    "id": "moon",
@@ -286,7 +295,7 @@
    "width": 1,
    "depth": 1,
    "isRug": false,
-   "wallHeight": 2.2
+   "wallHeight": 1.95
   },
   {
    "id": "garland",
@@ -295,27 +304,137 @@
    "width": 1,
    "depth": 1,
    "isRug": false,
-   "wallHeight": 2.3
+   "wallHeight": 2.1
   }
  ],
  "walls": [
-  "クリーム",
-  "ウッド",
-  "ピンクドット",
-  "ミント",
-  "うみぞら",
-  "グレー",
-  "ミッドナイト",
-  "ストライプ"
+  {
+   "name": "クリーム",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "ウッド",
+   "width": 0.8,
+   "height": 0.8
+  },
+  {
+   "name": "ピンクドット",
+   "width": 0.8,
+   "height": 0.8
+  },
+  {
+   "name": "ミント",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "うみぞら",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "グレー",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "ミッドナイト",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "ストライプ",
+   "width": 0.8,
+   "height": 0.8
+  }
  ],
  "floors": [
-  "フローリング",
-  "ダークウッド",
-  "しろタイル",
-  "チェック",
-  "すなはま",
-  "しばふ",
-  "みずいろ",
-  "だいりせき"
+  {
+   "name": "フローリング",
+   "width": 3.6,
+   "height": 2.4
+  },
+  {
+   "name": "ダークウッド",
+   "width": 3.6,
+   "height": 2.4
+  },
+  {
+   "name": "しろタイル",
+   "width": 0.8,
+   "height": 0.8
+  },
+  {
+   "name": "チェック",
+   "width": 0.8,
+   "height": 0.8
+  },
+  {
+   "name": "すなはま",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "しばふ",
+   "width": 0.8,
+   "height": 0.8
+  },
+  {
+   "name": "みずいろ",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "だいりせき",
+   "width": 0.8,
+   "height": 0.8
+  }
+ ],
+ "ceilings": [
+  {
+   "name": "しろ",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "クリーム",
+   "width": 1,
+   "height": 1
+  },
+  {
+   "name": "きのいた",
+   "width": 3.6,
+   "height": 2.4
+  },
+  {
+   "name": "ほしぞら",
+   "width": 3,
+   "height": 3
+  },
+  {
+   "name": "あおぞら",
+   "width": 3,
+   "height": 3
+  },
+  {
+   "name": "さくら",
+   "width": 1,
+   "height": 1
+  }
+ ],
+ "sizes": [
+  {
+   "meters": 4,
+   "name": "4m 約10じょう"
+  },
+  {
+   "meters": 6,
+   "name": "6m 約22じょう"
+  },
+  {
+   "meters": 8,
+   "name": "8m 約39じょう"
+  }
  ]
 }

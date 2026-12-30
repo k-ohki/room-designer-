@@ -3,12 +3,14 @@ import SwiftUI
 /// ボリュームの手前に出るカタログ
 struct CatalogPanel: View {
     private enum Tab: String, CaseIterable {
-        case furniture = "かぐ", pet = "ペット", wall = "かざり", wallpaper = "かべ", flooring = "ゆか"
+        case furniture = "かぐ", pet = "ペット", wall = "かざり", wallpaper = "かべ", flooring = "ゆか", ceiling = "天井", size = "広さ"
     }
 
     let store: RoomStore
     @State private var tab = Tab.furniture
     @State private var isConfirmingClear = false
+    @Environment(\.openImmersiveSpace) private var openImmersiveSpace
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         VStack(spacing: 12) {
@@ -22,6 +24,7 @@ struct CatalogPanel: View {
                     Button("やめる") { isConfirmingClear = false }
                 } else {
                     Button("やり直す") { isConfirmingClear = true }
+                    Button("なかに入る", systemImage: "door.left.hand.open") { enter() }
                 }
             }
             ScrollView(.horizontal, showsIndicators: false) {
@@ -33,8 +36,20 @@ struct CatalogPanel: View {
             }
         }
         .padding(18)
-        .frame(width: 760)
+        .frame(width: 960)
         .glassBackgroundEffect()
+    }
+
+    /// 等倍の部屋へ。ミニチュアは中に入っているあいだ閉じ、出たときに InsideView が開き直す
+    private func enter() {
+        store.selection = nil
+        Task {
+            if case .opened = await openImmersiveSpace(id: RoomDesignerApp.insideID) {
+                dismissWindow(id: RoomDesignerApp.miniatureID)
+            } else {
+                store.message = "部屋に入れなかったよ。もう一度ためしてね"
+            }
+        }
     }
 
     @ViewBuilder private var cards: some View {
@@ -42,8 +57,14 @@ struct CatalogPanel: View {
         case .furniture: items(.furniture)
         case .pet: items(.pet)
         case .wall: items(.wall)
-        case .wallpaper: swatches(Catalog.shared.walls, "wall", store.room.wallpaper, store.setWallpaper)
-        case .flooring: swatches(Catalog.shared.floors, "floor", store.room.flooring, store.setFlooring)
+        case .wallpaper: swatches(Catalog.shared.walls, "walls", store.room.wallpaper, store.setWallpaper)
+        case .flooring: swatches(Catalog.shared.floors, "floors", store.room.flooring, store.setFlooring)
+        case .ceiling: swatches(Catalog.shared.ceilings, "ceilings", store.room.ceiling, store.setCeiling)
+        case .size:
+            ForEach(Catalog.shared.sizes, id: \.meters) { size in
+                Button(size.name) { store.setSize(size.meters) }
+                    .tint(size.meters == store.room.size ? .green : nil)
+            }
         }
     }
 
@@ -53,9 +74,9 @@ struct CatalogPanel: View {
         }
     }
 
-    private func swatches(_ names: [String], _ prefix: String, _ current: Int, _ pick: @escaping @MainActor (Int) -> Void) -> some View {
-        ForEach(names.indices, id: \.self) { i in
-            card(names[i], image: "\(prefix)_\(i).jpg", isOn: i == current) { pick(i) }
+    private func swatches(_ list: [Surface], _ prefix: String, _ current: Int, _ pick: @escaping @MainActor (Int) -> Void) -> some View {
+        ForEach(list.indices, id: \.self) { i in
+            card(list[i].name, image: "\(prefix)_\(i).jpg", isOn: i == current) { pick(i) }
         }
     }
 

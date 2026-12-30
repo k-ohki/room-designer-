@@ -12,11 +12,25 @@ struct Item: Codable, Identifiable {
     let wallHeight: Float
 }
 
+/// 壁紙・床・天井の模様。画像1枚が実寸で何メートル分かを持つ
+struct Surface: Codable {
+    let name: String
+    let width: Float
+    let height: Float
+}
+
+struct RoomSize: Codable {
+    let meters: Int
+    let name: String
+}
+
 /// `tools/export_assets.py` が Web 版から書き出した一覧
 struct Catalog: Codable {
     let items: [Item]
-    let walls: [String]     // 名前。画像は wall_<番号>.jpg
-    let floors: [String]    // 名前。画像は floor_<番号>.jpg
+    let walls: [Surface]        // 画像は walls_<番号>.jpg
+    let floors: [Surface]       // 画像は floors_<番号>.jpg
+    let ceilings: [Surface]     // 画像は ceilings_<番号>.jpg
+    let sizes: [RoomSize]
 
     static let shared: Catalog = {
         let url = Bundle.main.url(forResource: "catalog", withExtension: "json")!
