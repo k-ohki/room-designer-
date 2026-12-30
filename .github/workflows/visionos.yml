@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: visionos-${{ github.ref }}
+  group: visionos-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app
           set -o pipefail
           xcodebuild build-for-testing -project RoomDesigner.xcodeproj -scheme RoomDesigner \
-            -destination 'platform=visionOS Simulator,name=Apple Vision Pro' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -destination 'platform=visionOS Simulator,name=Apple Vision Pro' -derivedDataPath build \
             | grep -E "error|warning: |BUILD|TEST" | sort -u
       - name: Test
         run: |

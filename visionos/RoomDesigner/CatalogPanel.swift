@@ -53,13 +53,13 @@ struct CatalogPanel: View {
         }
     }
 
-    private func swatches(_ names: [String], _ prefix: String, _ current: Int, _ pick: @escaping (Int) -> Void) -> some View {
+    private func swatches(_ names: [String], _ prefix: String, _ current: Int, _ pick: @escaping @MainActor (Int) -> Void) -> some View {
         ForEach(names.indices, id: \.self) { i in
             card(names[i], image: "\(prefix)_\(i).jpg", isOn: i == current) { pick(i) }
         }
     }
 
-    private func card(_ name: String, image: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func card(_ name: String, image: String, isOn: Bool, action: @escaping @MainActor () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(uiImage: UIImage(named: image) ?? UIImage())

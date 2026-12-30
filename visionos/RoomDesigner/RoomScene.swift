@@ -13,7 +13,7 @@ final class RoomScene {
     private var backWall = ModelEntity(), leftWall = ModelEntity(), floor = ModelEntity()
     private var marker = ModelEntity()
     private var shown: (wallpaper: Int, flooring: Int)?
-    private var drag: (id: UUID, start: SIMD3<Float>, spot: Spot)?
+    private var activeDrag: (id: UUID, start: SIMD3<Float>, spot: Spot)?
     private var clockTask: Task<Void, Never>?
 
     // MARK: 準備
@@ -45,9 +45,9 @@ final class RoomScene {
             e.position = at
             root.addChild(e)
         }
-        box([n, 0.3, n], [0, -0.155, 0], wood)
-        box([n + t, h + 0.3, t], [-t / 2, h / 2 - 0.15, -half - t / 2 - 0.005], white)
-        box([t, h + 0.3, n], [-half - t / 2 - 0.005, h / 2 - 0.15, 0], white)
+        box([n, 0.3, n], [0, -0.17, 0], wood)
+        box([n + t, h + 0.3, t], [-t / 2, h / 2 - 0.15, -half - t / 2 - 0.02], white)
+        box([t, h + 0.3, n], [-half - t / 2 - 0.02, h / 2 - 0.15, 0], white)
         box([n, 0.24, 0.08], [0, 0.12, -half + 0.04], white, radius: 0.02)
         box([0.08, 0.24, n], [-half + 0.04, 0.12, 0], white, radius: 0.02)
 
@@ -82,7 +82,7 @@ final class RoomScene {
     func fit(to bounds: BoundingBox) {
         let e = bounds.extents
         guard e.min() > 0 else { return }
-        let diagonal = (Float(Room.size) + 0.3) * 2.squareRoot()
+        let diagonal = (Float(Room.size) + 0.3) * Float(2).squareRoot()
         let scale = min(e.x / diagonal, e.z / diagonal, e.y / 3.5) * 0.97
         root.scale = .init(repeating: scale)
         root.orientation = .init(angle: -.pi / 4, axis: [0, 1, 0])
@@ -107,7 +107,7 @@ final class RoomScene {
             e.removeFromParent()
             pieces[id] = nil
         }
-        for p in room.pieces where p.id != drag?.id {
+        for p in room.pieces where p.id != activeDrag?.id {
             guard let item = Catalog.shared.item(p.itemID) else { continue }
             let target = Transform(rotation: .init(angle: Room.angle(at: p.spot), axis: [0, 1, 0]),
                                    translation: Room.position(of: item, at: p.spot))
@@ -174,9 +174,9 @@ final class RoomScene {
 
     /// 選んでいるもの・ドラッグ先のマスを床に示す(置けない場所は赤)
     private func updateMarker(_ store: RoomStore) {
-        guard let p = store.piece(drag?.id ?? store.selection), let item = Catalog.shared.item(p.itemID),
-              case let .floor(_, _, turns) = drag?.spot ?? p.spot else { marker.isEnabled = false; return }
-        let spot = drag?.spot ?? p.spot, f = Room.footprint(item, turns: turns)
+        guard let p = store.piece(activeDrag?.id ?? store.selection), let item = Catalog.shared.item(p.itemID),
+              case let .floor(_, _, turns) = activeDrag?.spot ?? p.spot else { marker.isEnabled = false; return }
+        let spot = activeDrag?.spot ?? p.spot, f = Room.footprint(item, turns: turns)
         let ok = store.room.canPlace(item, at: spot, ignoring: p.id)
         var m = UnlitMaterial(color: ok ? .systemGreen : .systemRed)
         m.blending = .transparent(opacity: 0.45)
@@ -194,17 +194,17 @@ final class RoomScene {
     /// `translation` は root 座標での移動量
     func drag(_ entity: Entity, by translation: SIMD3<Float>, store: RoomStore) {
         guard let id = pieceID(of: entity), let p = store.piece(id), let item = Catalog.shared.item(p.itemID) else { return }
-        if drag?.id != id {
+        if activeDrag?.id != id {
             entity.stopAllAnimations(recursive: false)
-            drag = (id, Room.position(of: item, at: p.spot), p.spot)
+            activeDrag = (id, Room.position(of: item, at: p.spot), p.spot)
             store.selection = id
         }
-        guard let start = drag?.start else { return }
+        guard let start = activeDrag?.start else { return }
         var turns = 0
         if case let .floor(_, _, t) = p.spot { turns = t }
         var pos = start + translation
         let spot = Room.nearestSpot(for: item, to: pos, turns: turns)
-        drag?.spot = spot
+        activeDrag?.spot = spot
         if item.kind == .wall {
             // 壁にそわせて動かす
             pos = Room.position(of: item, at: spot)
@@ -218,15 +218,15 @@ final class RoomScene {
     }
 
     func endDrag(store: RoomStore) {
-        guard let d = drag else { return }
-        drag = nil
+        guard let d = activeDrag else { return }
+        activeDrag = nil
         store.move(d.id, to: d.spot)    // 置けなければ sync で元の場所へ戻る
         sync(store)
     }
 
     /// 選択中のものの真上(root の親の座標)。移動アニメーション中でも行き先を返す
     func toolPosition(for id: UUID?, store: RoomStore) -> SIMD3<Float>? {
-        guard drag == nil, let p = store.piece(id), let item = Catalog.shared.item(p.itemID),
+        guard activeDrag == nil, let p = store.piece(id), let item = Catalog.shared.item(p.itemID),
               let e = pieces[p.id], let model = e.children.first else { return nil }
         let top = model.visualBounds(relativeTo: e).max.y
         return root.convert(position: Room.position(of: item, at: p.spot) + [0, top + 0.45, 0], to: root.parent)

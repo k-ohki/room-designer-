@@ -1,0 +1,35 @@
+# 開発メモ
+
+Web 版（`web/index.html`）と visionOS 版（`visionos/`）の2つのアプリがある。概要と使い方は README.md。
+
+## モデルは Web 版が正
+
+家具・ペットの形は `web/index.html` の `BUILD` / `BUILD_WALL` だけに書く。`visionos/RoomDesigner/Resources/` は生成物なので手で編集しない。Web 側のモデル・壁紙・床・カタログを変えたら書き出し直す。
+
+```sh
+pip install usd-core playwright && playwright install chromium
+python3 tools/export_assets.py
+```
+
+- ペットのしぐさ（`userData.anim`）は約21秒のループとして USDZ に焼きこむ。速さの係数は 0.1 の倍数にする（そうでないとループのつなぎ目が飛ぶ）
+- 時計の針は `hourHand` / `minuteHand` という名前のノードで、Swift 側が現在時刻に合わせて回す
+
+## visionOS 版の作り
+
+- `Room.swift` 配置ルールと座標（表示に依存しない。テストの中心）
+- `RoomStore.swift` 状態と自動保存。状態の変更は必ずここを通す
+- `RoomScene.swift` 状態を RealityKit のエンティティに反映し、ドラッグを処理する
+- `RoomView.swift` / `CatalogPanel.swift` ボリュームとカタログの UI
+- 座標は Web 版と同じ（部屋の中心が原点、1マス = 1m、x- が左の壁、z- が奥の壁）。縮小は `RoomScene.root` の scale だけで行う
+- フォルダは Xcode の同期グループなので、ファイルを追加しても `project.pbxproj` の編集は不要
+
+## 確認
+
+```sh
+cd visionos
+xcodebuild test -project RoomDesigner.xcodeproj -scheme RoomDesigner \
+  -destination 'platform=visionOS Simulator,name=Apple Vision Pro'
+```
+
+- Web 版はビルドもテストもない。変更したらブラウザで開いて確かめる
+- `main` に push すると Web 版は Pages に自動公開される
