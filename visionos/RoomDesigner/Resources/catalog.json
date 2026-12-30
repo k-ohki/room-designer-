@@ -1,0 +1,321 @@
+{
+ "items": [
+  {
+   "id": "bed",
+   "name": "ベッド",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "sofa",
+   "name": "ソファ",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "chair",
+   "name": "イス",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "table",
+   "name": "テーブル",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "lowtable",
+   "name": "ローテーブル",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "chest",
+   "name": "チェスト",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "shelf",
+   "name": "本だな",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "tv",
+   "name": "テレビ",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "piano",
+   "name": "ピアノ",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "lamp",
+   "name": "ランプ",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "plant",
+   "name": "かんようしょくぶつ",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "cactus",
+   "name": "サボテン",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "bear",
+   "name": "クマさん",
+   "kind": "furniture",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "bath",
+   "name": "バスタブ",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "rug",
+   "name": "まるいラグ",
+   "kind": "furniture",
+   "width": 2,
+   "depth": 2,
+   "isRug": true,
+   "wallHeight": 0
+  },
+  {
+   "id": "cat",
+   "name": "ねこ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "dog",
+   "name": "いぬ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "rabbit",
+   "name": "うさぎ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "chick",
+   "name": "ひよこ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "bird",
+   "name": "ことり",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "fish",
+   "name": "きんぎょ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "hamster",
+   "name": "ハムスター",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "penguin",
+   "name": "ペンギン",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "turtle",
+   "name": "かめ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "frog",
+   "name": "かえる",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "panda",
+   "name": "パンダ",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "duck",
+   "name": "アヒル",
+   "kind": "pet",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 0
+  },
+  {
+   "id": "window",
+   "name": "まど",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 1.7
+  },
+  {
+   "id": "art",
+   "name": "えが",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 1.8
+  },
+  {
+   "id": "clock",
+   "name": "とけい",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 2.1
+  },
+  {
+   "id": "shelfw",
+   "name": "かべのたな",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 1.9
+  },
+  {
+   "id": "moon",
+   "name": "つきライト",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 2.2
+  },
+  {
+   "id": "garland",
+   "name": "ガーランド",
+   "kind": "wall",
+   "width": 1,
+   "depth": 1,
+   "isRug": false,
+   "wallHeight": 2.3
+  }
+ ],
+ "walls": [
+  "クリーム",
+  "ウッド",
+  "ピンクドット",
+  "ミント",
+  "うみぞら",
+  "グレー",
+  "ミッドナイト",
+  "ストライプ"
+ ],
+ "floors": [
+  "フローリング",
+  "ダークウッド",
+  "しろタイル",
+  "チェック",
+  "すなはま",
+  "しばふ",
+  "みずいろ",
+  "だいりせき"
+ ]
+}
