@@ -15,7 +15,11 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{os: macos-15, xcode: '26.2'}, {os: macos-26, xcode: '26.5'}]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
       run:
@@ -24,7 +28,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.5.app
+          sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app
           set -o pipefail
           xcodebuild build-for-testing -project RoomDesigner.xcodeproj -scheme RoomDesigner \
             -destination 'platform=visionOS Simulator,name=Apple Vision Pro' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
@@ -44,5 +48,5 @@ jobs:
           xcrun simctl io booted screenshot screenshot.png
       - uses: actions/upload-artifact@v4
         with:
-          name: screenshot
+          name: screenshot-${{ matrix.os }}
           path: visionos/screenshot.png
