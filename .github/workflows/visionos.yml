@@ -1,0 +1,48 @@
+# visionOS アプリのビルド・テスト・シミュレータ起動を確認する
+name: visionOS
+
+on:
+  push:
+    paths: ['visionos/**', '.github/workflows/visionos.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visionos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: visionos
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.5.app
+          set -o pipefail
+          xcodebuild build-for-testing -project RoomDesigner.xcodeproj -scheme RoomDesigner \
+            -destination 'platform=visionOS Simulator,name=Apple Vision Pro' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error|warning: |BUILD|TEST" | sort -u
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project RoomDesigner.xcodeproj -scheme RoomDesigner \
+            -destination 'platform=visionOS Simulator,name=Apple Vision Pro' -derivedDataPath build \
+            | grep -E "error|Test |✘|✔|Suite|EXECUTE|Expectation" | tail -40
+      - name: Screenshot
+        run: |
+          xcrun simctl bootstatus "Apple Vision Pro" -b
+          xcrun simctl install booted build/Build/Products/Debug-xrsimulator/RoomDesigner.app
+          xcrun simctl launch booted io.github.k-ohki.RoomDesigner
+          sleep 60
+          xcrun simctl io booted screenshot screenshot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: visionos/screenshot.png
